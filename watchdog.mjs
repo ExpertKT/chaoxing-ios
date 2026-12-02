@@ -83,6 +83,22 @@ function driveAlive() {
   }
 }
 
+// 进程活着不等于主循环活着：异常被吞掉时进程会变僵尸，driveAlive() 照样判真。
+// 日志 3 分钟没更新就认定僵尸（正常播放每 20 秒会写一行采样）。
+function logStale(sec = 180) {
+  try {
+    const dir = path.join(ROOT, 'scratch');
+    const files = fs.readdirSync(dir)
+      .filter((f) => /^drive.*\.log$/.test(f))
+      .map((f) => fs.statSync(path.join(dir, f)).mtimeMs)
+      .sort((a, b) => b - a);
+    if (!files.length) return true;
+    return (Date.now() - files[0]) > sec * 1000;
+  } catch {
+    return true;
+  }
+}
+
 function isRunning() {
   return drive !== null && drive.exitCode === null;
 }
@@ -106,6 +122,14 @@ function check() {
     wlog(`看起来跑完了（done=${d}），停止守护`);
     killDriveTree();
     process.exit(0);
+  }
+
+  // 3) 僵尸：进程在但日志长时间不动
+  if (logStale(180)) {
+    wlog('日志超过 3 分钟未更新（疑似僵尸进程），杀掉按断点重启');
+    killDriveTree();
+    setTimeout(() => { startDrive(); stallCount = 0; restarts.push(Date.now()); }, 3000);
+    return;
   }
 
   // 3) 卡在"无有效时长"
