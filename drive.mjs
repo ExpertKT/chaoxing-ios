@@ -6,8 +6,14 @@
 import fs from 'node:fs';
 
 const HTTP = process.env.CDP_HTTP || 'http://127.0.0.1:9222';
-const ENC = 'aa0b4518a2dd931e2a72a343fa9b2e43';
-const C = { courseId: '267489056', clazzid: '155991099', cpi: '566640841' };
+// 课程参数从环境变量读；仓库里不放真实值。
+//   CX_ENC / CX_COURSEID / CX_CLAZZID / CX_CPI
+const ENC = process.env.CX_ENC || '<ENC>';
+const C = {
+  courseId: process.env.CX_COURSEID || '<COURSEID>',
+  clazzid: process.env.CX_CLAZZID || '<CLAZZID>',
+  cpi: process.env.CX_CPI || '<CPI>',
+};
 
 const argv = process.argv.slice(2);
 const once = argv.includes('--once');

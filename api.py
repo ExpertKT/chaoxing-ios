@@ -9,17 +9,22 @@ cookie 来源: node cdp.mjs cookies -> scratch/cookies.json
 """
 from __future__ import annotations
 
-import json
-import sys
+import os
 import pathlib
+import sys
 
 import requests
 
 ROOT = pathlib.Path(__file__).resolve().parent
 COOKIE_FILE = ROOT / "scratch" / "cookies.json"
 
-COURSE = {"courseid": "267489056", "clazzid": "155991099", "cpi": "566640841"}
-USERID = "466218718"
+# 课程参数从环境变量读；仓库里只留占位符，真实值放本地 .env
+COURSE = {
+    "courseid": os.environ.get("CX_COURSEID", "<COURSEID>"),
+    "clazzid": os.environ.get("CX_CLAZZID", "<CLAZZID>"),
+    "cpi": os.environ.get("CX_CPI", "<CPI>"),
+}
+USERID = os.environ.get("CX_USERID", "<USERID>")
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0")
 

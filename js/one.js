@@ -1,7 +1,15 @@
 // 最小验证：只请求一个知识点的 cards，看真实返回。
-const k = (window.__K || '1253758832');
-const u = `/knowledge/cards?clazzid=155991099&courseid=267489056&knowledgeid=${k}` +
-  `&num=0&ut=s&cpi=566640841&v=20160407-3&mooc2=1`;
+// 课程参数从页面当前 URL 自动取，不写死。
+const q = new URLSearchParams(location.search);
+const P = {
+  clazzid: q.get('clazzid') || q.get('clazzId') || '<CLAZZID>',
+  courseid: q.get('courseid') || q.get('courseId') || '<COURSEID>',
+  cpi: q.get('cpi') || '<CPI>',
+};
+const k = (window.__K || q.get('chapterId') || q.get('knowledgeid') || '');
+if (!k) return 'no knowledgeid';
+const u = `/knowledge/cards?clazzid=${P.clazzid}&courseid=${P.courseid}&knowledgeid=${k}` +
+  `&num=0&ut=s&cpi=${P.cpi}&v=20160407-3&mooc2=1`;
 const t0 = Date.now();
 const r = await fetch(u, { credentials: 'include' });
 const t = await r.text();

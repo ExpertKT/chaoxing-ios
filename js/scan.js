@@ -1,6 +1,11 @@
 // 扫描整门课：取所有知识点 -> 请求 cards 接口 -> 回传本地落盘。
-// 只读，不提交任何进度。
-const P = { clazzid: '155991099', courseid: '267489056', cpi: '566640841' };
+// 只读，不提交任何进度。课程参数从当前页面 URL 自动取，不写死。
+const q = new URLSearchParams(location.search);
+const P = {
+  clazzid: q.get('clazzid') || q.get('clazzId') || '<CLAZZID>',
+  courseid: q.get('courseid') || q.get('courseId') || '<COURSEID>',
+  cpi: q.get('cpi') || '<CPI>',
+};
 
 const items = [...document.querySelectorAll('.chapter_item')];
 const titles = {};

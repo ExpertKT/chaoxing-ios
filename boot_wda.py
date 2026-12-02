@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -23,7 +24,9 @@ SCRATCH = ROOT / "scratch"
 SCRATCH.mkdir(exist_ok=True)
 PIDFILE = SCRATCH / "boot-pids.json"
 
-BUNDLE = "com.facebook.WebDriverAgentRunner.xctrunner.955479CG2D"
+# Sideloadly 签名会给 bundle id 加随机后缀，所以从环境变量读。
+# 查真实值：ios apps --list | grep WebDriverAgent
+BUNDLE = os.environ.get("WDA_BUNDLE", "com.facebook.WebDriverAgentRunner.xctrunner")
 
 
 def run(*args, timeout=60):
