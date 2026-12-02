@@ -1,7 +1,7 @@
 // 刷课守护进程：盯着 drive.mjs，卡住或退出就按断点续跑重启。
 //   node watchdog.mjs            前台跑（Ctrl+C 停）
 //   node watchdog.mjs --once     只检查一次
-import { spawn, execSync } from 'node:child_process';
+import { spawn, execSync, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -60,11 +60,24 @@ function startDrive() {
   });
 }
 
+// spawn 的是 cmd 外壳；只 kill 外壳会让 node drive.mjs 变孤儿并继续抢同一个页面，
+// 多轮重启后多个 drive 互相打断 → 全部报"无有效时长"。这里按进程树杀干净。
+function killDriveTree() {
+  if (!drive) return;
+  try { execSync(`taskkill /PID ${drive.pid} /T /F`, { stdio: 'ignore' }); } catch {}
+  drive = null;
+}
+
 function driveAlive() {
+  // 只数 node.exe 总数是不行的：watchdog 自己就是 node，永远 >0，
+  // 于是 drive 挂了也判成"活着"、不会重启。这里按命令行精确数 drive.mjs。
   try {
-    const out = execSync('tasklist /FI "IMAGENAME eq node.exe" /FO CSV /NH', { encoding: 'utf8' });
-    const pids = out.split('\n').filter((l) => l.includes('node.exe')).length;
-    return pids > 0;
+    const out = execFileSync('powershell.exe', [
+      '-NoProfile',
+      '-Command',
+      "(Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -like '*drive.mjs*' } | Measure-Object).Count",
+    ], { encoding: 'utf8', windowsHide: true });
+    return parseInt(out.trim(), 10) > 0;
   } catch {
     return false;
   }
@@ -91,7 +104,7 @@ function check() {
   const d = doneCount();
   if (d >= 57 || joined.includes('完成 5') || joined.includes('完成 6')) {
     wlog(`看起来跑完了（done=${d}），停止守护`);
-    try { drive.kill(); } catch {}
+    killDriveTree();
     process.exit(0);
   }
 
@@ -101,7 +114,7 @@ function check() {
     wlog(`检测到卡死迹象 ${stallCount}/${STALL_LIMIT}`);
     if (stallCount >= STALL_LIMIT) {
       wlog('判定卡死，重启 drive.mjs（断点续跑）');
-      try { drive.kill(); } catch {}
+      killDriveTree();
       setTimeout(() => { startDrive(); stallCount = 0; restarts.push(Date.now()); }, 3000);
     }
   } else {
