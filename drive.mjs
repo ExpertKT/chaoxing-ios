@@ -71,11 +71,15 @@ async function ev(expr, ctx) {
   return r.result?.value;
 }
 
+// 致命错误必须退出：吞掉异常会让进程活着但主循环已死，watchdog 只按进程存活判断就永远看不到问题。
+// 退出后 watchdog 会按 scratch/done.json 断点重启。
 process.on('unhandledRejection', (e) => {
   console.log('  [unhandledRejection] ' + (e && e.message ? e.message : e));
+  process.exit(1);
 });
 process.on('uncaughtException', (e) => {
   console.log('  [uncaughtException] ' + (e && e.message ? e.message : e));
+  process.exit(1);
 });
 
 async function clickAt(x, y) {
@@ -203,6 +207,7 @@ const markDone = (kid) => {
 };
 
 let done = 0;
+const failed = [];
 for (const item of list.slice(0, limit)) {
   if (doneSet.has(item.kid)) {
     console.log(`\n--- skip ${item.kid} ${item.title} (已完成)`);
@@ -231,7 +236,12 @@ for (const item of list.slice(0, limit)) {
   if (vids.length) {
     const pr = await ensurePlaying();
     console.log('  play:', JSON.stringify(pr));
-    if (!pr || !pr.ok) { console.log('  [warn] 起播失败，跳过本节'); markDone(item.kid); done++; continue; }
+    if (!pr || !pr.ok) {
+      // 起播失败 ≠ 看完：不写 done.json，留给下一轮重启重试，否则这节会被永久跳过
+      console.log('  [warn] 起播失败，本节留待重试（不记 done）');
+      failed.push(`${item.kid} ${item.title}`);
+      continue;
+    }
   } else {
     console.log('  [warn] 本节没检测到 video（可能是文档/测验节）');
     markDone(item.kid);
@@ -256,7 +266,7 @@ for (const item of list.slice(0, limit)) {
     if (cur === last) {
       stalled++;
       if (stalled % 3 === 0) {
-        await ev(`(async () => {
+        try { await ev(`(async () => {
           const o = [];
           const w = (d) => {
             try { d.querySelectorAll('video').forEach((v) => o.push(v)); } catch (e) {}
@@ -270,7 +280,7 @@ for (const item of list.slice(0, limit)) {
             } catch (e) { }
           }
           return o.length;
-        })()`);
+        })()`); } catch (e) { console.log('  nudge err ' + e.message); }
       }
     }
     else stalled = 0;
@@ -282,5 +292,6 @@ for (const item of list.slice(0, limit)) {
 }
 
 console.log(`\n完成 ${done} 节`);
+if (failed.length) console.log('起播失败待重试：\n' + failed.map((x) => '  ' + x).join('\n'));
 c.close();
 process.exit(0);
