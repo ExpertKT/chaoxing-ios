@@ -1,0 +1,47 @@
+# ── 凭据与私有数据：绝对不能进仓库 ──────────────────────────
+scratch/cookies.json
+scratch/*.json
+scratch/*.xml
+scratch/*.html
+scratch/*.png
+scratch/*.jpg
+scratch/*.log
+scratch/*.err
+scratch/*.jsonl
+scratch/.env
+.env
+config.json
+bank/bank.json
+certs/
+
+# ── 大体积二进制与外部产物 ────────────────────────────────
+iphone/
+tools/
+wda/_ipa/
+wda/*.zip
+wda/WebDriverAgentRunner-*/
+devimages/
+*.ipa
+*.zip
+*.dmg
+*.exe
+*.msi
+*.cab
+
+# ── 运行时缓存 ────────────────────────────────────────────
+__pycache__/
+*.pyc
+node_modules/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# 允许保留目录结构
+!bank/.gitkeep
+!scratch/.gitkeep
+
+# ── 设备身份与临时文本 ──────────────────────────────────
+selfIdentity.plist
+scratch/*.txt
+*.plist
